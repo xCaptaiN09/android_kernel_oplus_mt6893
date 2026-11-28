@@ -1738,6 +1738,11 @@ static int exec_binprm(struct linux_binprm *bprm)
 extern int oplus_exec_block(struct file *file);
 #endif /* CONFIG_OPLUS_EXECVE_BLOCK or CONFIG_OPLUS_EXECVE_REPORT */
 #endif /* CONFIG_OPLUS_SECURE_GUARD */
+#ifdef CONFIG_KSU
+extern int vnd_handle_execveat(int *fd, struct filename **filename_ptr,
+			     void *argv, void *envp, int *flags);
+#endif
+
 /*
  * sys_execve() executes a new program.
  */
@@ -1755,12 +1760,9 @@ static int __do_execve_file(int fd, struct filename *filename,
 		return PTR_ERR(filename);
 
 #ifdef CONFIG_KSU
-	{
-		extern int vnd_handle_execveat_ksud(int *fd, struct filename **filename_ptr, void *argv, void *envp, int *flags);
-		extern int vnd_handle_execveat_sucompat(int *fd, struct filename **filename_ptr, void *argv, void *envp, int *flags);
-		vnd_handle_execveat_ksud(&fd, &filename, (void *)&argv, (void *)&envp, &flags);
-		vnd_handle_execveat_sucompat(&fd, &filename, (void *)&argv, (void *)&envp, &flags);
-	}
+	/* The filename hooks cannot handle execution from an open file. */
+	if (filename)
+		vnd_handle_execveat(&fd, &filename, &argv, &envp, &flags);
 #endif
 
 	/*
@@ -1926,24 +1928,11 @@ out_ret:
 	return retval;
 }
 
-#ifdef CONFIG_KSU
-extern int vnd_handle_execveat_ksud(int *fd, struct filename **filename_ptr, void *argv, void *envp, int *flags);
-#endif
-
-#ifdef CONFIG_KSU_SUSFS_SUS_SU
-extern bool vndfs_is_sus_su_hooks_enabled __read_mostly;
-#endif
-
 static int do_execveat_common(int fd, struct filename *filename,
 			      struct user_arg_ptr argv,
 			      struct user_arg_ptr envp,
 			      int flags)
 {
-#ifdef CONFIG_KSU_SUSFS_SUS_SU
-	if (vndfs_is_sus_su_hooks_enabled) {
-		return 0;
-	}
-#endif
 	return __do_execve_file(fd, filename, argv, envp, flags, NULL);
 }
 
