@@ -1249,9 +1249,9 @@ static int override_release(char __user *release, size_t len)
 {
 	int ret = 0;
 
-	/* Spoof kernel version to 5.10.246 for Android 16/17 bpfloader compatibility */
+	/* Report a 6.6 release for ColorOS 17 compatibility testing. */
 	{
-		const char *spoof = "5.10.246";
+		const char *spoof = "6.6.167";
 		size_t copy = min_t(size_t, len, strlen(spoof) + 1);
 		if (copy_to_user(release, spoof, copy))
 			return -EFAULT;
